@@ -1,16 +1,21 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SaborIA – Sistema Inteligente de Análisis de Sentimientos</title>
-  <meta name="description" content="Plataforma de clasificación de sentimientos en reseñas gastronómicas con pipeline interactivo de NLP y Machine Learning.">
+  <meta name="description"
+    content="Plataforma de clasificación de sentimientos en reseñas gastronómicas con pipeline interactivo de NLP y Machine Learning.">
   <!-- Fuentes modernas de Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
   <!-- Fondo con efecto Glow Dinámico y Canvas Interactivo -->
   <canvas id="bg-canvas"></canvas>
@@ -23,7 +28,7 @@
   <header class="app-header">
     <div class="header-laser-beam"></div>
     <div class="header-container">
-      
+
       <!-- Fila Superior: Marca + Animación Pura en Loop del Emblema de SaborIA -->
       <div class="header-top-row">
         <div class="brand">
@@ -55,6 +60,9 @@
           <button class="nav-tab" data-tab="tab-errores" id="tab-btn-errores" role="tab">
             <span class="tab-icon">🔍</span> Casos de Estudio & Errores
           </button>
+          <button class="nav-tab" data-tab="tab-agente" id="tab-btn-agente" role="tab">
+            <span class="tab-icon">🤖</span> Agente IA
+          </button>
         </nav>
 
         <div class="api-status-badge" id="api-status-badge">
@@ -76,7 +84,8 @@
       <div class="section-hero">
         <span class="hero-chip">Capa 3 & 5 • Inferencia de Machine Learning</span>
         <h2>Clasificador de Sentimiento en Tiempo Real</h2>
-        <p>Introduce cualquier reseña de restaurante en español o selecciona un ejemplo para evaluar cómo el modelo predice la polaridad y confianza.</p>
+        <p>Introduce cualquier reseña de restaurante en español o selecciona un ejemplo para evaluar cómo el modelo
+          predice la polaridad y confianza.</p>
       </div>
 
       <div class="analizador-grid">
@@ -90,14 +99,24 @@
           <div class="preset-buttons-container">
             <span class="preset-label">Probar ejemplo rápido:</span>
             <div class="preset-buttons">
-              <button type="button" class="btn-preset" data-text="¡La cena estuvo exquisita, los vinos insuperables y el servicio de diez! 😋🍷">⭐ Positiva</button>
-              <button type="button" class="btn-preset" data-text="El lugar es bonito y tranquilo, pero la comida no destacó en nada, precios regulares.">⚖️ Neutral</button>
-              <button type="button" class="btn-preset" data-text="Pésimo servicio, esperamos hora y media por los platos y llegaron totalmente fríos. 😡">❌ Negativa</button>
-              <button type="button" class="btn-preset" data-text="La comida no estuvo mala, pero tampoco es una experiencia que volvería a repetir.">🧠 Negación Compleja</button>
+              <button type="button" class="btn-preset"
+                data-text="¡La cena estuvo exquisita, los vinos insuperables y el servicio de diez! 😋🍷">⭐
+                Positiva</button>
+              <button type="button" class="btn-preset"
+                data-text="El lugar es bonito y tranquilo, pero la comida no destacó en nada, precios regulares.">⚖️
+                Neutral</button>
+              <button type="button" class="btn-preset"
+                data-text="Pésimo servicio, esperamos hora y media por los platos y llegaron totalmente fríos. 😡">❌
+                Negativa</button>
+              <button type="button" class="btn-preset"
+                data-text="La comida no estuvo mala, pero tampoco es una experiencia que volvería a repetir.">🧠
+                Negación Compleja</button>
             </div>
           </div>
 
-          <textarea id="input-review" class="custom-textarea" placeholder="Escribe aquí la reseña del restaurante (ej. 'La pasta estaba exquisita pero el servicio fue muy lento...')" rows="5"></textarea>
+          <textarea id="input-review" class="custom-textarea"
+            placeholder="Escribe aquí la reseña del restaurante (ej. 'La pasta estaba exquisita pero el servicio fue muy lento...')"
+            rows="5"></textarea>
 
           <div class="card-actions">
             <button id="btn-predecir" class="btn-primary">
@@ -115,8 +134,11 @@
               <span class="toggle-icon">▼</span>
             </div>
             <div id="batch-content" class="batch-content collapsed">
-              <p class="batch-desc">Ingresa una reseña por línea o carga un archivo <code>.txt</code> / <code>.csv</code>:</p>
-              <textarea id="batch-input" class="custom-textarea batch-textarea" placeholder="Reseña 1&#10;Reseña 2&#10;Reseña 3..." rows="4"></textarea>
+              <p class="batch-desc">Ingresa una reseña por línea o carga un archivo <code>.txt</code> /
+                <code>.csv</code>:
+              </p>
+              <textarea id="batch-input" class="custom-textarea batch-textarea"
+                placeholder="Reseña 1&#10;Reseña 2&#10;Reseña 3..." rows="4"></textarea>
               <div class="batch-actions">
                 <input type="file" id="batch-file-input" accept=".txt,.csv" style="display:none;">
                 <button type="button" id="btn-upload-file" class="btn-secondary">
@@ -139,7 +161,8 @@
 
           <div id="result-placeholder" class="result-placeholder">
             <div class="placeholder-icon">🔮</div>
-            <p>Escribe una reseña y presiona <strong>"Analizar Sentimiento"</strong> para observar el veredicto probabilístico del modelo.</p>
+            <p>Escribe una reseña y presiona <strong>"Analizar Sentimiento"</strong> para observar el veredicto
+              probabilístico del modelo.</p>
           </div>
 
           <div id="result-display" class="result-display hidden">
@@ -157,7 +180,7 @@
             <!-- Desglose de Probabilidades -->
             <div class="prob-section">
               <h4>Distribución de Probabilidades por Clase</h4>
-              
+
               <div class="prob-bar-group">
                 <div class="prob-info">
                   <span class="prob-name">Positivo</span>
@@ -231,12 +254,14 @@
       <div class="section-hero">
         <span class="hero-chip">Capa 2 • Procesamiento de Lenguaje Natural</span>
         <h2>Visualizador del Pipeline Paso a Paso</h2>
-        <p>Observa cada una de las 5 transformaciones lingüísticas que sufre el texto antes de entrar a la matriz numérica TF-IDF.</p>
+        <p>Observa cada una de las 5 transformaciones lingüísticas que sufre el texto antes de entrar a la matriz
+          numérica TF-IDF.</p>
       </div>
 
       <div class="pipeline-runner-box card glass-card">
         <div class="pipeline-input-row">
-          <input type="text" id="pipeline-text-input" class="custom-input" placeholder="Ingresa una oración o reseña (ej: '¡¡¡No nos gustó nada la comida, pésima atención!!! 😡')">
+          <input type="text" id="pipeline-text-input" class="custom-input"
+            placeholder="Ingresa una oración o reseña (ej: '¡¡¡No nos gustó nada la comida, pésima atención!!! 😡')">
           <button id="btn-ejecutar-pipeline" class="btn-primary">
             <span>🔬</span> Inspeccionar NLP
           </button>
@@ -288,7 +313,8 @@
             <div class="step-title-icon">🛡️</div>
             <div>
               <h3>Filtrado de Stop Words (Conservando Negaciones)</h3>
-              <p class="step-subtitle">Eliminación de conectores vacíos sin perder <em>no, ni, nunca, sin, tampoco</em></p>
+              <p class="step-subtitle">Eliminación de conectores vacíos sin perder <em>no, ni, nunca, sin, tampoco</em>
+              </p>
             </div>
           </div>
           <div class="step-content">
@@ -345,7 +371,8 @@
       <div class="section-hero">
         <span class="hero-chip">Capa 3 & 4 • Rendimiento y Validación</span>
         <h2>Métricas de Evaluación del Modelo</h2>
-        <p>Resultados obtenidos en el conjunto de prueba aislado (146 reseñas) tras la optimización de hiperparámetros con <code>GridSearchCV</code>.</p>
+        <p>Resultados obtenidos en el conjunto de prueba aislado (146 reseñas) tras la optimización de hiperparámetros
+          con <code>GridSearchCV</code>.</p>
       </div>
 
       <!-- Tarjetas KPI Principales -->
@@ -485,7 +512,8 @@
       <div class="section-hero">
         <span class="hero-chip">Rúbrica • Defensa y Preguntas Conceptuales</span>
         <h2>Análisis Cualitativo de Errores</h2>
-        <p>Explicación lingüística y estadística de por qué el modelo puede fallar (sarcasmo, ambigüedad y dobles negaciones) para la defensa individual.</p>
+        <p>Explicación lingüística y estadística de por qué el modelo puede fallar (sarcasmo, ambigüedad y dobles
+          negaciones) para la defensa individual.</p>
       </div>
 
       <div class="card glass-card">
@@ -496,6 +524,142 @@
 
         <div class="error-cases-grid" id="error-cases-container">
           <!-- Cargado dinámicamente desde /errors o fallback precargado -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 5: AGENTE IA (PROYECTO FINAL) -->
+    <!-- ========================================== -->
+    <section id="tab-agente" class="tab-pane" role="tabpanel">
+      <div class="section-hero">
+        <span class="hero-chip">Proyecto Final • Router + Tool Use + Human in the Loop</span>
+        <h2>Agente Inteligente de Reseñas Gastronómicas</h2>
+        <p>El agente decide dinámicamente la ruta (análisis de reseña, consulta de desempeño, pedido de aclaración o
+          fuera de alcance), invoca el modelo real de SaborIA y pausa para aprobación humana ante reseñas negativas.</p>
+      </div>
+
+      <div class="analizador-grid agent-grid">
+        <!-- Panel Izquierdo: Control e Interacción -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3>💬 Solicitud al Agente</h3>
+            <span class="tag-info" id="agent-model-badge">Gemini + SaborIA ML</span>
+          </div>
+
+          <div class="preset-buttons-container">
+            <span class="preset-label">Casos de prueba de la rúbrica (1 clic):</span>
+            <div class="preset-buttons agent-presets">
+              <button type="button" class="btn-preset btn-agent-preset" data-fail="false"
+                data-text="Analizá y respondé esta reseña: La pasta estaba exquisita, los vinos excelentes y la atención fue de diez.">⭐
+                1. Reseña positiva</button>
+              <button type="button" class="btn-preset btn-agent-preset" data-fail="false"
+                data-text="Analizá esta reseña de un cliente: Esperamos una hora, la comida llegó fría y la atención fue pésima.">😡
+                1b. Reseña negativa (HITL)</button>
+              <button type="button" class="btn-preset btn-agent-preset" data-fail="false"
+                data-text="¿Qué exactitud y F1 tiene el modelo de Regresión Logística y en qué tipo de reseñas suele fallar?">📊
+                2. Otra ruta (Métricas)</button>
+              <button type="button" class="btn-preset btn-agent-preset" data-fail="false"
+                data-text="Por favor analizá y respondé la reseña del cliente.">❓ 3. Incompleta</button>
+              <button type="button" class="btn-preset btn-agent-preset" data-fail="false"
+                data-text="Reservame un vuelo barato a Madrid para el viernes.">🚫 4. Fuera de alcance</button>
+              <button type="button" class="btn-preset btn-agent-preset" data-fail="true"
+                data-text="Analizá esta reseña: El risotto estaba espectacular y el mozo fue muy amable.">⚠️ 5. Fallo
+                predicción</button>
+            </div>
+          </div>
+
+          <div class="agent-controls-row">
+            <label class="agent-select-label">
+              Modelo del 1er parcial:
+              <select id="agent-classifier-select" class="agent-select">
+                <option value="logistico" selected>Regresión Logística (69.86%)</option>
+                <option value="naive_bayes">Naive Bayes (67.12%)</option>
+              </select>
+            </label>
+            <label class="agent-checkbox-label">
+              <input type="checkbox" id="agent-simulate-fail">
+              Simular fallo del servicio de predicción
+            </label>
+          </div>
+
+          <textarea id="agent-input" class="custom-textarea"
+            placeholder="Escribí una solicitud o pegá una reseña de restaurante..." rows="4"></textarea>
+
+          <div class="card-actions">
+            <button id="btn-run-agent" class="btn-primary">
+              <span class="btn-icon">🤖</span> Ejecutar Agente
+            </button>
+            <button id="btn-clear-agent" class="btn-secondary">
+              <span>🧹</span> Limpiar
+            </button>
+          </div>
+
+          <!-- Bloque para completar información faltante (Caso 3) -->
+          <div id="agent-clarify-box" class="agent-subcard hidden">
+            <h4>❓ El agente necesita más información</h4>
+            <p id="agent-clarify-question" class="agent-clarify-text"></p>
+            <textarea id="agent-clarify-input" class="custom-textarea"
+              placeholder="Pegá acá el texto completo de la reseña o información faltante..." rows="2"></textarea>
+            <div class="card-actions">
+              <button id="btn-send-clarify" class="btn-primary">Enviar información adicional</button>
+            </div>
+          </div>
+
+          <!-- Resultado Principal -->
+          <div id="agent-result-box" class="agent-subcard hidden">
+            <div class="agent-result-header">
+              <h4>📌 Respuesta del Agente</h4>
+              <span id="agent-status-pill" class="agent-status-pill">completado</span>
+            </div>
+            <p id="agent-user-response" class="agent-response-text"></p>
+
+            <div id="agent-prediction-summary" class="agent-prediction-box hidden"></div>
+
+            <div id="agent-draft-section" class="agent-draft-box hidden">
+              <label for="agent-draft-textarea" class="agent-draft-label">✉️ Borrador de respuesta al cliente:</label>
+              <textarea id="agent-draft-textarea" class="custom-textarea" rows="3"></textarea>
+              <div id="agent-internal-action" class="agent-internal-action"></div>
+              <div id="agent-hitl-actions" class="agent-hitl-actions hidden">
+                <div id="agent-post-hitl-actions" class="agent-hitl-actions hidden">
+
+                  <button type="button" id="btn-hitl-approve" class="btn-hitl btn-approve">✅ Aprobar</button>
+                  <button type="button" id="btn-hitl-edit" class="btn-hitl btn-edit">✏️ Guardar Editado</button>
+                  <button type="button" id="btn-hitl-reject" class="btn-hitl btn-reject">🛑 Rechazar</button>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Derecho: Traza y Logs Reproducibles -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3>🧭 Traza de Ejecución y Registro</h3>
+            <button type="button" id="btn-refresh-logs" class="btn-secondary btn-compact">🔄 Actualizar logs</button>
+          </div>
+
+          <div id="agent-trace-placeholder" class="result-placeholder">
+            <div class="placeholder-icon">🧭</div>
+            <p>Ejecutá un caso para inspeccionar la ruta seleccionada, los patrones activados, las llamadas a
+              herramientas y los errores registrados.</p>
+          </div>
+
+          <div id="agent-trace-display" class="hidden">
+            <div class="agent-trace-meta" id="agent-trace-meta"></div>
+            <h4 class="agent-trace-subtitle">🛠️ Herramientas ejecutadas</h4>
+            <div id="agent-tools-list" class="agent-tools-list"></div>
+            <div id="agent-errors-box" class="agent-errors-box hidden"></div>
+          </div>
+
+          <div class="agent-logs-section">
+            <h4 class="agent-trace-subtitle">🗂️ Últimas ejecuciones registradas (<code>logs/agent_runs.jsonl</code>)
+            </h4>
+            <div id="agent-logs-list" class="agent-logs-list">
+              <p class="text-muted-sm">Todavía no hay registros cargados.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -513,4 +677,5 @@
 
   <script src="app.js"></script>
 </body>
+
 </html>

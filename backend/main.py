@@ -7,6 +7,13 @@ from src.models.logistic_regression import ClasificadorRegresionLogistica
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from src.agent import (
+    AgenteSaborIA,
+    AgentApprovalRequest,
+    AgentRunRequest,
+    AgentRunResponse,
+)
+from src.agent.logger import leer_ultimas_ejecuciones
 from src.nlp.pipeline import PipelineNLP
 # Crear aplicación FastAPI
 app = FastAPI(
@@ -19,6 +26,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5500",
         "http://127.0.0.1:5500",
+        "http://localhost:5501",
+        "http://127.0.0.1:5501",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
     ],
@@ -191,6 +200,34 @@ def predecir_lote(lote: LoteResenas):
     return resultados
 
 
+agente_saboria = AgenteSaborIA()
+
+
+@app.post("/agent/run", response_model=AgentRunResponse)
+def ejecutar_agente(solicitud: AgentRunRequest):
+    """Ejecuta el agente SaborIA (Router, Tool Use y Human in the loop) y devuelve su traza."""
+    return agente_saboria.ejecutar(solicitud)
+
+
+@app.post("/agent/approve", response_model=AgentRunResponse)
+def aprobar_respuesta_agente(decision: AgentApprovalRequest):
+    """Resuelve una ejecución pausada por el patrón Human in the loop."""
+    try:
+        return agente_saboria.resolver_aprobacion(decision)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/agent/logs")
+def obtener_logs_agente(limite: int = 20):
+    """Devuelve las últimas ejecuciones registradas del agente para auditoría y demo."""
+    limite_acotado = max(1, min(limite, 100))
+    return leer_ultimas_ejecuciones(limite=limite_acotado)
+
+
+
 @app.post("/preprocess")
 def preprocesar_texto(resena: ResenaEntrada):
     texto = resena.texto.strip()
@@ -350,4 +387,32 @@ def predecir_lote_logistico(lote: LoteResenas):
         })
 
     return resultados
+
+
+agente_saboria = AgenteSaborIA()
+
+
+@app.post("/agent/run", response_model=AgentRunResponse)
+def ejecutar_agente(solicitud: AgentRunRequest):
+    """Ejecuta el agente SaborIA (Router, Tool Use y Human in the loop) y devuelve su traza."""
+    return agente_saboria.ejecutar(solicitud)
+
+
+@app.post("/agent/approve", response_model=AgentRunResponse)
+def aprobar_respuesta_agente(decision: AgentApprovalRequest):
+    """Resuelve una ejecución pausada por el patrón Human in the loop."""
+    try:
+        return agente_saboria.resolver_aprobacion(decision)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/agent/logs")
+def obtener_logs_agente(limite: int = 20):
+    """Devuelve las últimas ejecuciones registradas del agente para auditoría y demo."""
+    limite_acotado = max(1, min(limite, 100))
+    return leer_ultimas_ejecuciones(limite=limite_acotado)
+
 

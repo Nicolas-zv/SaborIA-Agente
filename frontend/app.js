@@ -57,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
   checkApiHealth();
   renderMetrics(METRICAS_FALLBACK);
   renderErrorCases(ERRORES_FALLBACK);
+  setupAgent();
   initVisualEffects();
 });
 
@@ -1247,6 +1248,274 @@ function initHeaderAnimationLoop() {
 
   requestAnimationFrame(renderLoopFrame);
 }
+
+/* ==========================================================================
+   Agente IA (Proyecto Final: Router + Tool Use + Human in the Loop)
+   ========================================================================== */
+let currentAgentRunId = null;
+let lastIncompleteRequest = "";
+
+function setupAgent() {
+  const inputEl = document.getElementById("agent-input");
+  const btnRun = document.getElementById("btn-run-agent");
+  const btnClear = document.getElementById("btn-clear-agent");
+  const failCheck = document.getElementById("agent-simulate-fail");
+  const modelSelect = document.getElementById("agent-classifier-select");
+  const btnClarify = document.getElementById("btn-send-clarify");
+  const btnRefreshLogs = document.getElementById("btn-refresh-logs");
+
+  if (!inputEl || !btnRun) return;
+
+  document.querySelectorAll(".btn-agent-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      inputEl.value = btn.getAttribute("data-text") || "";
+      failCheck.checked = btn.getAttribute("data-fail") === "true";
+      ejecutarAgente();
+    });
+  });
+
+  btnRun.addEventListener("click", () => ejecutarAgente());
+
+  if (btnClear) {
+    btnClear.addEventListener("click", () => {
+      inputEl.value = "";
+      failCheck.checked = false;
+      currentAgentRunId = null;
+      lastIncompleteRequest = "";
+      document.getElementById("agent-clarify-box").classList.add("hidden");
+      document.getElementById("agent-result-box").classList.add("hidden");
+      document.getElementById("agent-trace-placeholder").classList.remove("hidden");
+      document.getElementById("agent-trace-display").classList.add("hidden");
+    });
+  }
+
+  if (btnClarify) {
+    btnClarify.addEventListener("click", () => {
+      const extra = document.getElementById("agent-clarify-input").value.trim();
+      if (!extra) return;
+      ejecutarAgente(lastIncompleteRequest || inputEl.value.trim(), extra);
+    });
+  }
+
+  document.getElementById("btn-hitl-approve")?.addEventListener("click", () => resolverHitl("aprobar"));
+  document.getElementById("btn-hitl-edit")?.addEventListener("click", () => resolverHitl("editar"));
+  document.getElementById("btn-hitl-reject")?.addEventListener("click", () => resolverHitl("rechazar"));
+
+  if (btnRefreshLogs) {
+    btnRefreshLogs.addEventListener("click", () => cargarLogsAgente());
+  }
+
+  cargarLogsAgente();
+
+  async function ejecutarAgente(solicitudOverride = null, contextoAdicional = null) {
+    const solicitud = (solicitudOverride ?? inputEl.value).trim();
+    if (!solicitud) {
+      alert("Por favor ingresá una solicitud o reseña para el agente.");
+      return;
+    }
+
+    btnRun.disabled = true;
+    btnRun.textContent = "⏳ Ejecutando agente...";
+
+    try {
+      const res = await fetch(`${API_BASE}/agent/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          solicitud,
+          modelo_clasificador: modelSelect.value,
+          simular_fallo_prediccion: failCheck.checked,
+          contexto_adicional: contextoAdicional,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || `Error HTTP ${res.status}`);
+      }
+
+      renderAgentResult(data, solicitud);
+      cargarLogsAgente();
+    } catch (err) {
+      renderAgentError(err.message);
+    } finally {
+      btnRun.disabled = false;
+      btnRun.innerHTML = '<span class="btn-icon">🤖</span> Ejecutar Agente';
+    }
+  }
+
+  async function resolverHitl(decision) {
+    if (!currentAgentRunId) return;
+    const draftText = document.getElementById("agent-draft-textarea").value.trim();
+    if (decision === "editar" && !draftText) {
+      alert("Escribí el texto editado antes de guardar.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/agent/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          run_id: currentAgentRunId,
+          decision,
+          respuesta_editada: decision === "editar" ? draftText : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || `Error HTTP ${res.status}`);
+      }
+      renderAgentResult(data, inputEl.value.trim());
+      cargarLogsAgente();
+    } catch (err) {
+      alert(`No se pudo registrar la decisión: ${err.message}`);
+    }
+  }
+}
+
+function renderAgentResult(data, solicitudOriginal) {
+  currentAgentRunId = data.run_id;
+
+  const clarifyBox = document.getElementById("agent-clarify-box");
+  const resultBox = document.getElementById("agent-result-box");
+  const pill = document.getElementById("agent-status-pill");
+  const userResp = document.getElementById("agent-user-response");
+  const predBox = document.getElementById("agent-prediction-summary");
+  const draftSection = document.getElementById("agent-draft-section");
+  const draftTextarea = document.getElementById("agent-draft-textarea");
+  const internalAction = document.getElementById("agent-internal-action");
+  const hitlActions = document.getElementById("agent-hitl-actions");
+
+  resultBox.classList.remove("hidden");
+  pill.textContent = data.estado;
+  pill.className = "agent-status-pill";
+  if (["completado", "aprobado", "editado"].includes(data.estado)) {
+    pill.classList.add("status-ok");
+  } else if (["pendiente_aprobacion", "requiere_informacion"].includes(data.estado)) {
+    pill.classList.add("status-warn");
+  } else {
+    pill.classList.add("status-err");
+  }
+
+  userResp.textContent = data.respuesta_usuario || "";
+
+  if (data.estado === "requiere_informacion") {
+    lastIncompleteRequest = solicitudOriginal;
+    document.getElementById("agent-clarify-question").textContent = data.respuesta_usuario;
+    document.getElementById("agent-clarify-input").value = "";
+    clarifyBox.classList.remove("hidden");
+  } else {
+    clarifyBox.classList.add("hidden");
+  }
+
+  if (data.prediccion_modelo) {
+    const p = data.prediccion_modelo;
+    const pct = ((p.confianza || 0) * 100).toFixed(1);
+    predBox.innerHTML = `<strong>Predicción real (${escapeHtmlAgent(p.modelo_usado)}):</strong> ${escapeHtmlAgent(p.sentimiento_predicho).toUpperCase()} (${pct}% confianza)`;
+    predBox.classList.remove("hidden");
+  } else {
+    predBox.classList.add("hidden");
+  }
+
+  if (data.borrador_respuesta) {
+    draftTextarea.value = data.borrador_respuesta;
+    internalAction.innerHTML = data.accion_interna
+      ? `<strong>Acción interna recomendada:</strong> ${escapeHtmlAgent(data.accion_interna)}`
+      : "";
+    draftSection.classList.remove("hidden");
+    if (data.estado === "pendiente_aprobacion") {
+      hitlActions.classList.remove("hidden");
+    } else {
+      hitlActions.classList.add("hidden");
+    }
+  } else {
+    draftSection.classList.add("hidden");
+  }
+
+  // Traza derecha
+  document.getElementById("agent-trace-placeholder").classList.add("hidden");
+  document.getElementById("agent-trace-display").classList.remove("hidden");
+
+  const metaEl = document.getElementById("agent-trace-meta");
+  metaEl.innerHTML = `
+    <div class="trace-chip"><span>Run ID</span><strong>${escapeHtmlAgent(data.run_id)}</strong></div>
+    <div class="trace-chip"><span>Ruta seleccionada</span><strong>${escapeHtmlAgent(data.ruta_seleccionada)}</strong></div>
+    <div class="trace-chip"><span>Patrones</span><strong>${escapeHtmlAgent((data.patrones_activados || []).join(" • ") || "N/A")}</strong></div>
+    <div class="trace-chip"><span>LLM / Tools / Tiempo</span><strong>${data.pasos_llm} / ${data.llamadas_herramientas} / ${data.duracion_total_ms} ms</strong></div>
+  `;
+
+  const toolsEl = document.getElementById("agent-tools-list");
+  if (!data.herramientas_ejecutadas || data.herramientas_ejecutadas.length === 0) {
+    toolsEl.innerHTML = `<p class="text-muted-sm">No se ejecutaron herramientas en esta ruta (${escapeHtmlAgent(data.razon_ruta)}).</p>`;
+  } else {
+    toolsEl.innerHTML = data.herramientas_ejecutadas
+      .map((t) => {
+        const payload = t.estado === "ok" ? t.resultado : { error: t.error };
+        return `
+          <div class="tool-record-card">
+            <div><strong>${escapeHtmlAgent(t.herramienta)}</strong> • estado: <code>${escapeHtmlAgent(t.estado)}</code> (${t.duracion_ms} ms)</div>
+            <pre>args: ${escapeHtmlAgent(JSON.stringify(t.argumentos))}
+out: ${escapeHtmlAgent(JSON.stringify(payload, null, 2))}</pre>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  const errorsBox = document.getElementById("agent-errors-box");
+  if (data.errores && data.errores.length > 0) {
+    errorsBox.innerHTML = `<strong>Errores registrados:</strong><ul>${data.errores
+      .map((e) => `<li>${escapeHtmlAgent(e)}</li>`)
+      .join("")}</ul>`;
+    errorsBox.classList.remove("hidden");
+  } else {
+    errorsBox.classList.add("hidden");
+  }
+}
+
+function renderAgentError(message) {
+  const resultBox = document.getElementById("agent-result-box");
+  const pill = document.getElementById("agent-status-pill");
+  resultBox.classList.remove("hidden");
+  pill.textContent = "error";
+  pill.className = "agent-status-pill status-err";
+  document.getElementById("agent-user-response").textContent = `Error al contactar al backend del agente: ${message}`;
+}
+
+async function cargarLogsAgente() {
+  const listEl = document.getElementById("agent-logs-list");
+  if (!listEl) return;
+  try {
+    const res = await fetch(`${API_BASE}/agent/logs?limite=6`);
+    if (!res.ok) return;
+    const logs = await res.json();
+    if (!Array.isArray(logs) || logs.length === 0) {
+      listEl.innerHTML = '<p class="text-muted-sm">Todavía no hay ejecuciones registradas.</p>';
+      return;
+    }
+    listEl.innerHTML = logs
+      .map(
+        (l) => `
+      <div class="log-entry-card">
+        <strong>${escapeHtmlAgent(l.run_id)}</strong> • ruta: <code>${escapeHtmlAgent(l.ruta_seleccionada)}</code> • estado: <code>${escapeHtmlAgent(l.estado)}</code> • tools: ${l.llamadas_herramientas}
+      </div>
+    `
+      )
+      .join("");
+  } catch {
+    // Silencioso si el backend está apagado
+  }
+}
+
+function escapeHtmlAgent(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 
 
 
